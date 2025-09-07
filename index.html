@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI 랜덤박스</title>
+  <style>
+    body {
+      background: #fff;
+      color: #000;
+      font-family: "Pretendard", sans-serif;
+      text-align: center;
+      padding: 50px;
+    }
+
+    .card-container {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      width: 120px;
+      height: auto;
+      cursor: grab;
+      user-select: none;
+      border-radius: 10px;
+      box-shadow: none;
+      transition: transform 0.2s ease;
+      border: none;
+      background: none;
+    }
+
+    .card:active {
+      transform: scale(0.95);
+    }
+
+    .input-boxes {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .input-area {
+      width: 150px;
+      height: 40px;
+      border: 2px dashed #aaa;
+      background: #fff;
+      color: #000;
+      font-size: 16px;
+      text-align: center; 
+      line-height: 40px;
+      border-radius: 8px;
+      user-select: none;
+      transition: all 0.3s ease;
+      overflow: hidden;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.1);
+    }
+
+    .input-area.highlight {
+      border-color: #007bff;
+      box-shadow: 0 0 10px #007bff;
+      background: #e7f1ff;
+      color: #000;
+      font-weight: bold;
+    }
+
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      border-radius: 10px;
+      background: black;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s ease;
+      border: none;
+    }
+
+    button:active {
+      transform: scale(0.95);
+    }
+
+    /* 결과 이미지 영역: 수평 배치 */
+    #result {
+      margin-top: 30px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    #result img {
+      max-width: 45vw;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <h1>AI랜덤박스</h1>
+  <p>카드를 드래그해서 나만의 프롬프트를 만들고 열어보세요!</p>
+
+  <div class="card-container" id="cards">
+    <!-- 주어: data-set="1" -->
+    <img class="card" draggable="true" data-set="1" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C1.png?v=1749060246969" alt="전자친구" />
+    <img class="card" draggable="true" data-set="1" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C2.png?v=1749060257110" alt="알고리즘 생명체" />
+    <img class="card" draggable="true" data-set="1" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C3.png?v=1749060262519" alt="디지털 장난감" />
+
+    <!-- 목적어: data-set="3" -->
+    <img class="card" draggable="true" data-set="3" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C7.png?v=1749060282212" alt="무의식의 패턴" />
+    <img class="card" draggable="true" data-set="3" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C8.png?v=1749063176161" alt="조각난 기억들" />
+    <img class="card" draggable="true" data-set="3" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C9.png?v=1749063180291" alt="나의 그림자" />
+
+    <!-- 동사: data-set="2" -->
+    <img class="card" draggable="true" data-set="2" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C4.png?v=1749060267342" alt="속삭인다" />
+    <img class="card" draggable="true" data-set="2" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C5.png?v=1749060273131" alt="감지한다" />
+    <img class="card" draggable="true" data-set="2" src="https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/C6.png?v=1749060277697" alt="모방한다" />
+  </div>
+
+  <div class="input-boxes">
+    <div class="input-area" id="input1" data-accept="1" ondragover="event.preventDefault()" ondrop="drop(event, 'input1')"></div>
+    <div class="input-area" id="input3" data-accept="3" ondragover="event.preventDefault()" ondrop="drop(event, 'input3')"></div>
+    <div class="input-area" id="input2" data-accept="2" ondragover="event.preventDefault()" ondrop="drop(event, 'input2')"></div>
+  </div>
+
+  <button onclick="generateImage()">열어보기</button>
+
+  <div id="result"></div>
+
+  <audio id="coinSound" src="https://cdn.pixabay.com/audio/2022/03/15/audio_2fddf548b4.mp3"></audio>
+
+  <script>
+    const cards = document.querySelectorAll(".card");
+
+    cards.forEach((card) => {
+      card.addEventListener("dragstart", (e) => {
+        e.dataTransfer.setData("text/plain", card.alt);
+        e.dataTransfer.setData("set", card.dataset.set);
+      });
+    });
+
+    function drop(event, targetId) {
+      event.preventDefault();
+      const data = event.dataTransfer.getData("text/plain");
+      const cardSet = event.dataTransfer.getData("set");
+      const target = document.getElementById(targetId);
+      const targetSet = target.dataset.accept;
+
+      if (cardSet === targetSet) {
+        target.textContent = data;
+        target.classList.add("highlight");
+        setTimeout(() => target.classList.remove("highlight"), 1000);
+      } else {
+        alert("이 카드는 이 칸에 넣을 수 없어요!");
+      }
+    }
+
+    function generateImage() {
+      const subject = document.getElementById("input1").textContent.trim();
+      const object = document.getElementById("input3").textContent.trim();
+      const verb = document.getElementById("input2").textContent.trim();
+
+      const subjects = ["전자친구", "알고리즘 생명체", "디지털 장난감"];
+      const verbs = ["속삭인다", "감지한다", "모방한다"];
+      const objects = ["무의식의 패턴", "조각난 기억들", "나의 그림자"];
+
+      const sIndex = subjects.indexOf(subject);
+      const vIndex = verbs.indexOf(verb);
+      const oIndex = objects.indexOf(object);
+
+      if (sIndex === -1 || vIndex === -1 || oIndex === -1) {
+        alert("모든 칸에 유효한 카드를 넣어주세요.");
+        return;
+      }
+
+      const index = sIndex * 9 + vIndex * 3 + oIndex;
+
+      const T_images = Array.from({ length: 27 }, (_, i) =>
+        `https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/T${i + 1}.png`
+      );
+
+      // 여기만 새 이미지 URL 배열로 교체했습니다.
+      const O_images = [
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/%201.png?v=1749699819326",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/2.png?v=1749699819686",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/3.png?v=1749699834338",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/4.png?v=1749699822397",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/5.png?v=1749699824332",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/6.png?v=1749699829912",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/7.png?v=1749699837774",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/8.png?v=1749699834325",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/9.png?v=1749699836699",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/10.png?v=1749699833568",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/11.png?v=1749699835056",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/12.png?v=1749699838265",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/13.png?v=1749699840882",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/14.png?v=1749699838803",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/15.png?v=1749699840933",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/16.png?v=1749699839861",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/17.png?v=1749699838287",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/18.png?v=1749699840285",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/19.png?v=1749699838465",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/20.png?v=1749699840474",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/21.png?v=1749699840932",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/22.png?v=1749699840890",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/23.png?v=1749699838306",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/24.png?v=1749699840912",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/25.png?v=1749699840899",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/26.png?v=1749699840894",
+        "https://cdn.glitch.global/798b34b7-462f-42fe-b84b-a64a2a3c18df/27.png?v=1749699840931",
+      ];
+
+      const T_imgSrc = T_images[index];
+      const O_imgSrc = O_images[index];
+
+      // 소리 재생
+      document.getElementById("coinSound").currentTime = 0;
+      document.getElementById("coinSound").play();
+
+      const resultDiv = document.getElementById("result");
+      resultDiv.innerHTML = `
+        <img src="${T_imgSrc}" alt="T 이미지" />
+        <img src="${O_imgSrc}" alt="O 이미지" />
+      `;
+    setTimeout(() => {
+        resultDiv.innerHTML = "";
+        document.getElementById("input1").textContent = "";
+        document.getElementById("input2").textContent = "";
+        document.getElementById("input3").textContent = "";
+      }, 15000);
+    }
+  </script>
+</body>
+</html>
